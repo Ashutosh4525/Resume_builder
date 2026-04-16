@@ -179,10 +179,10 @@ useEffect(() => {
   }, [templateConfig]);
 
   return (
-    <div className="mx-auto grid max-w-7xl gap-6 grid-cols-1 lg:grid-cols-[minmax(0,1fr)_minmax(420px,0.9fr)]">
+    <div className="mx-auto grid max-w-7xl gap-6 grid-cols-1 lg:grid-cols-[minmax(0,0.6fr)_minmax(420px,1.3fr)]">
       <section className="min-h-[calc(100vh-180px)] space-y-6">
         {/* <div className="mx-auto grid max-w-7xl gap-6 grid-cols-1 lg:grid-cols-[minmax(0,1.12fr)_minmax(360px,0.88fr)]"> */}
-        <div className="card">
+        <div className="card ">
           <p className="text-xs font-semibold uppercase tracking-[0.18em] text-slate-500">Basics</p>
           <div className="mt-4 grid gap-4 md:grid-cols-2">
             <div>
@@ -359,20 +359,20 @@ useEffect(() => {
             beside your live preview.
           </p>
 
-          <div className="mt-4 grid gap-4 md:grid-cols-2">
+          <div className="mt-4 grid gap-4 md:grid-cols-2 lg:grid-cols-1 ">
             <div>
               <label className="block text-sm font-medium text-slate-700">Upload reference</label>
               <input type="file" accept="image/*,application/pdf" onChange={uploadReference} className="input mt-2 py-2" />
               <p className="mt-2 text-xs text-slate-500">Tip: upload an image if you want “Export + reference”.</p>
             </div>
-            <div className="flex items-end justify-end gap-2">
-              <button type="button" onClick={() => exportJson()} className="btn-secondary">
+            <div className="flex flex-col sm:flex-row items-stretch lg:items-center justify-end lg:justify-center gap-2">
+              <button type="button" onClick={() => exportJson()} className="btn-secondary w-full lg:w-auto">
                 Export JSON
               </button>
               <button
                 type="button"
                 onClick={() => exportJson({ includeReference: true })}
-                className="btn-secondary"
+                className="btn-secondary w-full lg:w-auto"
                 disabled={!canExportReference}
                 title={canExportReference ? "Includes image reference as a data URL" : "Upload an image reference to enable"}
               >
@@ -428,8 +428,9 @@ useEffect(() => {
       )}
 
       {!isMobile && (
-        <aside className="space-y-4 lg:sticky lg:top-6 lg:h-[calc(100vh-6rem)] lg:overflow-hidden">
-          <div className="card">
+        <aside className="space-y-4 lg:sticky lg:top-6 lg:h-[calc(100vh-6rem)] ">
+          {/* <div className="card w-full h-330"> */}
+          <div className="card w-full flex flex-col">
             <div className="flex items-center justify-between gap-3">
               <div>
                 <p className="text-xs uppercase tracking-[0.28em] text-slate-500">Live Preview</p>
@@ -459,7 +460,7 @@ useEffect(() => {
                     Reset
                   </button>
                 </div>
-                <div className="mt-4">
+                <div className="mt-4 flex-1 min-h-0 overflow-hidden">
                   <FitResumePreview
                     templateId="custom"
                     templateConfig={previewConfig}
@@ -467,7 +468,7 @@ useEffect(() => {
                     zoom={zoom}
                     onZoomClamp={(next) => setZoom(next)}
                     frame="tight"
-                    className="h-[72vh] w-full"
+                    className=" w-full"
                   />
                 </div>
               </>

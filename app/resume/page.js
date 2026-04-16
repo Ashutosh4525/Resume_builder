@@ -273,7 +273,20 @@ export default function ResumePage() {
             </div>
           </div>
 
-          <div ref={contentRef} className="flex-1 overflow-y-auto p-3 sm:p-4 lg:p-6">
+          <div ref={contentRef} className="flex-1 p-3 sm:p-4 lg:p-6">
+
+             {activeTab === "templates" ? (
+              <div className="mx-auto max-w-6xl">
+                <TemplateGallery
+                  templateId={templateId}
+                  onTemplateChange={setTemplateId}
+                  templateConfig={templateConfig}
+                  onTemplateConfigChange={setTemplateConfig}
+                />
+              </div>
+            ) : null}
+
+            
             {activeTab === "edit" ? (
               <div className="min-h-[calc(100vh-180px)] space-y-4 xl:space-y-0">
                 {!previewDockOpen ? (
@@ -284,8 +297,9 @@ export default function ResumePage() {
                   </div>
                 ) : null}
 
-                <div className="grid gap-6 xl:grid-cols-[minmax(0,1.12fr)_minmax(360px,0.88fr)]">
-                <div className="min-h-0 overflow-y-auto pr-1">
+                {/* <div className="grid gap-6 xl:grid-cols-[minmax(0,1.12fr)_minmax(360px,0.88fr)]"> */}
+                <div className="lg:grid lg:h-full lg:grid-cols-[minmax(0,0.7fr)_minmax(0,1.3fr)] lg:gap-6">
+                <div className="min-h-0 h-full overflow-y-auto pr-1">
                   <ResumeEditor
                     resume={resume}
                     onChange={setResume}
@@ -299,11 +313,14 @@ export default function ResumePage() {
                 </div>
 
                 <div
-                  className={`min-h-0 space-y-4 xl:sticky xl:top-6 xl:h-[calc(100vh-220px)] xl:overflow-y-auto ${
-                    previewDockOpen ? "hidden xl:block" : "hidden"
+                  // className={`min-h-0 space-y-4 xl:sticky xl:top-6 xl:h-[calc(100vh-220px)] xl:overflow-y-auto ${
+                  //   previewDockOpen ? "hidden xl:block" : "hidden"
+                  // }`}
+                  className={`min-h-0 lg:sticky lg:top-6 lg:h-[calc(100vh-220px)] flex flex-col ${
+                    previewDockOpen ? "hidden lg:block" : "hidden"
                   }`}
                 >
-                  <div className="card">
+                  <div className="card w-full h-380  ">
                     <div className="mb-4 flex items-center justify-between gap-3">
                       <div>
                         <p className="text-xs uppercase tracking-[0.28em] text-slate-500">Live Canvas</p>
@@ -353,14 +370,19 @@ export default function ResumePage() {
                     <div className="mb-4">
                       <ATSScoreMeter resume={resume} />
                     </div>
+                    <div className="flex-1 flex justify-center items-center overflow-hidden">
+                     <div className="w-full max-w-212.5 h-full flex items-center justify-center">
                     <ResumePreview
                       templateId={templateId}
                       templateConfig={templateConfig}
                       data={resume}
                       zoom={canvasZoom}
                       frame="tight"
-                      className="max-h-[70vh] sm:max-h-none"
+                      // className="max-h-[70vh] sm:max-h-none"
+                      className="h-full w-full"
                     />
+                    </div>
+                    </div>
                   </div>
                 </div>
               </div>
@@ -368,7 +390,7 @@ export default function ResumePage() {
               <button
                 type="button"
                 onClick={openMobilePreview}
-                className="fixed bottom-6 right-6 z-40 rounded-full bg-slate-950 px-5 py-3 text-sm font-semibold text-white shadow-lg shadow-slate-950/30 transition hover:bg-slate-900 md:hidden"
+                className="fixed bottom-6 right-6 z-40 rounded-full bg-slate-950 px-5 py-3 text-sm font-semibold text-white shadow-lg shadow-slate-950/30 transition hover:bg-slate-900 lg:hidden"
               >
                 Preview
               </button>
@@ -444,17 +466,6 @@ export default function ResumePage() {
               <div className="mx-auto max-w-5xl space-y-6">
                 <ResumeScoreAI resume={resume} />
                 <ATSChecker resume={resume} />
-              </div>
-            ) : null}
-
-            {activeTab === "templates" ? (
-              <div className="mx-auto max-w-6xl">
-                <TemplateGallery
-                  templateId={templateId}
-                  onTemplateChange={setTemplateId}
-                  templateConfig={templateConfig}
-                  onTemplateConfigChange={setTemplateConfig}
-                />
               </div>
             ) : null}
 
