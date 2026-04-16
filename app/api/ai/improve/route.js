@@ -6,22 +6,50 @@ const groq = new Groq({
 
 export async function POST(req) {
   try {
-    const { text } = await req.json();
+    const { text, mode } = await req.json();
 
-    const prompt = `
-    Act as a professional resume writer.
+    let prompt = "";
 
-    Rewrite the following resume bullet point:
-    - Use strong action verbs
-    - Make it clear and professional
-    - DO NOT add any fake numbers, metrics, or achievements
-    - ONLY use information provided in the text
-    - If no metrics are given, do not invent any
+if (mode === "enhanced") {
+  prompt = `
+      You are a professional resume assistant.
 
-    Text:
-    "${text}"
+      Rewrite the following resume bullet point.
 
-              `;
+      RULES:
+      - Improve clarity and impact
+      - Use strong action verbs
+      - You MAY enhance wording
+      - ONLY include metrics if they are already present
+      - DO NOT invent numbers
+
+      Input:
+      "${text}"
+
+      Output:
+      Only return the improved bullet point.
+      `;
+      } else {
+        // SAFE MODE (default)
+        prompt = `
+      You are a professional resume assistant.
+
+      Rewrite the following resume bullet point.
+
+      STRICT RULES:
+      - DO NOT add any metrics (numbers, %, scale)
+      - DO NOT assume achievements
+      - Keep it realistic and truthful
+      - Use strong action verbs
+      - Keep it concise
+
+      Input:
+      "${text}"
+
+      Output:
+      Only return the improved bullet point.
+      `;
+      }
 
     const completion = await groq.chat.completions.create({
       model: "openai/gpt-oss-120b",
@@ -35,12 +63,17 @@ export async function POST(req) {
 
       const texts = completion.choices[0].message.content;
 
+      const cleaned = improved
+        .replace(/\*\*/g, "")
+        .replace("Improved:", "")
+        .trim();
+
         // basic check (optional)
         if (/\d+%|\d+\+/.test(texts)) {
           console.warn("AI may have added fake metrics");
         }
 
-    return Response.json({ success: true, data: improved });
+    return Response.json({ success: true, data: cleaned });
 
   } catch (error) {
     return Response.json({ success: false, error: error.message });
