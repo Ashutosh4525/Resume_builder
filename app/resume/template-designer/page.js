@@ -580,8 +580,9 @@ export default function TemplateDesignerPage() {
             </div>
           </aside>
           </div>
+          </main>
         </div>
-      </main>
+      
     </div>
   );
 }
