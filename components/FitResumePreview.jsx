@@ -36,6 +36,7 @@ export default function FitResumePreview({
   mobileQuery = "(max-width: 767px)",
   onFitZoom,
   onZoomClamp,
+  onPageCountChange,
   className = "",
   ...props
 }) {
@@ -64,6 +65,11 @@ export default function FitResumePreview({
 
       setFitZoom(nextFit);
       onFitZoom?.(nextFit);
+
+      const sheetHeight = sheet.offsetHeight;
+      const a4Height = 1122;
+      const pageCount = Math.ceil(sheetHeight / a4Height);
+      onPageCountChange?.(pageCount);
     };
 
     const rafMeasure = () => window.requestAnimationFrame(measure);
@@ -81,7 +87,7 @@ export default function FitResumePreview({
       if (resizeObserver) resizeObserver.disconnect();
       else window.removeEventListener("resize", rafMeasure);
     };
-  }, [onFitZoom, props.templateId, props.templateConfig]);
+  }, [onFitZoom, onPageCountChange, props.data, props.templateId, props.templateConfig]);
 
   const shouldCap = Boolean(capToFitOnMobile && isMobile && fitZoom);
   const effectiveZoom = useMemo(() => {
@@ -104,4 +110,3 @@ export default function FitResumePreview({
     </div>
   );
 }
-

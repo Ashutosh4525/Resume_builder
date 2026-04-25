@@ -1,12 +1,11 @@
-﻿"use client";
+"use client";
 
 import { useState } from "react";
 import { signIn } from "next-auth/react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import SiteHeader from "@/components/SiteHeader";
-import { authFetch } from "@/lib/clientAuth";
-// import AuthButton from "@/components/AuthButton"
+import { ensureCsrfToken } from "@/lib/clientAuth";
 
 export default function LoginPage() {
   const router = useRouter();
@@ -26,10 +25,17 @@ export default function LoginPage() {
     setError("");
 
     try {
-      const res = await authFetch("/api/auth/login", {
+      const csrfToken = await ensureCsrfToken();
+      if (!csrfToken) throw new Error("Failed to initialize security token");
+
+      const res = await fetch("/api/auth/login", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ email, password }),
+        credentials: "include",
+        headers: {
+          "Content-Type": "application/json",
+          "X-CSRF-Token": csrfToken,
+        },
+        body: JSON.stringify({ email, password, csrfToken }),
       });
 
       const data = await res.json();
@@ -48,9 +54,10 @@ export default function LoginPage() {
     setError("");
 
     try {
-      // Let NextAuth handle the redirect to Google. `redirect: false` relies on
-      // parsing a JSON payload, which has been flaky with App Router routing here.
-      await signIn("google", { callbackUrl });
+      await signIn("google", {
+        callbackUrl,
+        redirect: true,
+      });
     } catch (err) {
       setError(err?.message || "Google sign-in failed");
       setGoogleLoading(false);
@@ -65,10 +72,10 @@ export default function LoginPage() {
         <section className="max-w-xl">
           <p className="text-sm font-semibold uppercase tracking-[0.35em] text-violet-700">ResumeAI</p>
           <h1 className="mt-6 text-4xl font-semibold tracking-tight text-slate-950 sm:text-5xl">
-            Build a resume that looks polished and stays editable.
+            Sign in to continue.
           </h1>
           <p className="mt-5 max-w-lg text-base leading-7 text-slate-600">
-            Save resumes, switch templates, import your own design reference, and keep every version in one workspace.
+            Access your workspace, templates, exports, and saved resumes.
           </p>
 
           <div className="mt-8 grid gap-4 sm:grid-cols-3">
@@ -94,10 +101,10 @@ export default function LoginPage() {
 
         <section className="w-full max-w-md rounded-3xl border border-white/60 bg-white/90 p-8 shadow-2xl backdrop-blur">
           <div className="mb-8">
-            <p className="text-xs uppercase tracking-[0.28em] text-slate-500">Welcome back</p>
+            <p className="text-xs uppercase tracking-[0.28em] text-slate-500">Account</p>
             <h2 className="mt-2 text-3xl font-semibold text-slate-950">Sign in</h2>
             <p className="mt-2 text-sm leading-6 text-slate-500">
-              Sign in with email/password or continue with Google.
+              Use email and password or continue with Google.
             </p>
           </div>
 
@@ -124,15 +131,21 @@ export default function LoginPage() {
             {nextAuthError ? <p className="text-sm text-red-600">Google sign-in error: {nextAuthError}</p> : null}
             {error ? <p className="text-sm text-red-600">{error}</p> : null}
 
-            <button type="submit" className="btn w-full" disabled={loading}>
+            <button type="submit" className="btn w-full" disabled={loading || googleLoading}>
               {loading ? "Signing in..." : "Sign in"}
             </button>
 
             <div className="flex items-center justify-between gap-3 text-sm">
-              <Link href="/signup" className="text-slate-700 underline decoration-slate-300 underline-offset-4 hover:text-slate-950">
+              <Link
+                href="/signup"
+                className="text-slate-700 underline decoration-slate-300 underline-offset-4 hover:text-slate-950"
+              >
                 Create account
               </Link>
-              <Link href="/forgot" className="text-slate-700 underline decoration-slate-300 underline-offset-4 hover:text-slate-950">
+              <Link
+                href="/forgot"
+                className="text-slate-700 underline decoration-slate-300 underline-offset-4 hover:text-slate-950"
+              >
                 Forgot password?
               </Link>
             </div>
@@ -151,7 +164,7 @@ export default function LoginPage() {
               disabled={googleLoading || loading}
               className="flex w-full items-center justify-center gap-3 rounded-2xl border border-slate-200 bg-white px-6 py-4 text-sm font-semibold text-slate-900 shadow-[0_16px_40px_-20px_rgba(15,23,42,0.45)] transition hover:border-slate-300 hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-70"
             >
-              <span className="inline-flex h-6 w-6 items-center justify-center">
+              <span className="inline-flex h-6 w-6 items-center justify-center" aria-hidden="true">
                 <svg width="22" height="22" viewBox="0 0 48 48" aria-hidden="true">
                   <path
                     fill="#FFC107"
@@ -171,20 +184,9 @@ export default function LoginPage() {
                   />
                 </svg>
               </span>
-              {googleLoading ? "Opening Google…" : "Sign in with Google"}
+              {googleLoading ? "Opening Google..." : "Sign in with Google"}
             </button>
-            {/* <AuthButton/> */}
           </div>
-
-          {/* <div className="mt-8 rounded-2xl bg-slate-50 p-4 text-sm text-slate-600">
-            <p className="font-medium text-slate-900">Token-based security</p>
-            <ul className="mt-2 space-y-1">
-              <li>- Short-lived access token stored in an httpOnly cookie</li>
-              <li>- Refresh token stored in an httpOnly cookie</li>
-              <li>- CSRF protection for unsafe requests</li>
-              <li>- Password reset supported</li>
-            </ul>
-          </div> */}
         </section>
       </main>
     </div>

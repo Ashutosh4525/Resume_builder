@@ -15,7 +15,15 @@ const geistMono = Geist_Mono({
 
 export const metadata = {
   title: "Resume Builder",
-  description: "Website to build resume",
+  description: "Build, edit, and export resumes.",
+};
+
+export const viewport = {
+  width: "device-width",
+  initialScale: 1,
+  maximumScale: 5,
+  userScalable: true,
+  viewportFit: "cover",
 };
 
 export default function RootLayout({ children }) {

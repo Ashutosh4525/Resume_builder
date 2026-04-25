@@ -82,15 +82,48 @@ export default function ResumeEditor({
     updateResume({ sectionOrder: moveItem(currentOrder, fromIndex, toIndex) });
   };
 
-  const handleAIGenerate = (data) => {
-    updateResume({
-      ...data,
-      skills: normalizeSkills(data.skills),
-      experience: Array.isArray(data.experience) ? data.experience : [],
-      projects: Array.isArray(data.projects) ? data.projects : [],
-      education: Array.isArray(data.education) ? data.education : [],
-    });
-  };
+  // const handleAIGenerate = (data) => {
+  //   updateResume({
+  //     ...data,
+  //     skills: normalizeSkills(data.skills),
+  //     experience: Array.isArray(data.experience) ? data.experience : [],
+  //     projects: Array.isArray(data.projects) ? data.projects : [],
+  //     education: Array.isArray(data.education) ? data.education : [],
+  //   });
+  // };
+
+  const formatDate = (date) => {
+      if (!date) return "";
+      const d = new Date(date);
+      return isNaN(d.getTime()) ? "" : d.toISOString().split("T")[0];
+    };
+
+      const mapDates = (arr) =>
+        arr.map((item) => ({
+          ...item,
+          start: item.start || item.startDate || "",
+          end: item.isCurrent ? "" : item.end || item.endDate || "",
+          isCurrent: !!item.isCurrent,
+        }));
+
+    const handleAIGenerate = (data) => {
+      updateResume({
+        ...data,
+        skills: normalizeSkills(data.skills),
+
+        experience: Array.isArray(data.experience)
+          ? mapDates(data.experience)
+          : [],
+
+        projects: Array.isArray(data.projects)
+          ? mapDates(data.projects)
+          : [],
+
+        education: Array.isArray(data.education)
+          ? mapDates(data.education)
+          : [],
+      });
+    };
 
   const handleSave = async () => {
     setSaving(true);
@@ -133,7 +166,7 @@ export default function ResumeEditor({
       <AIChatBox onGenerate={handleAIGenerate} />
 
       <SectionCard title="Section Timeline">
-        <p className="text-sm text-slate-600">Drag sections to change the order in your preview and exports.</p>
+        <p className="text-sm text-slate-600">Drag to reorder sections.</p>
         <div className="flex flex-wrap gap-2">
           {sectionOrder.map((section) => (
             <button
@@ -160,7 +193,7 @@ export default function ResumeEditor({
           className="btn-secondary"
           onClick={() => updateResume({ sectionOrder: ["summary", "skills", "experience", "projects", "education"] })}
         >
-          Reset Order
+          Reset order
         </button>
       </SectionCard>
 
@@ -186,7 +219,7 @@ export default function ResumeEditor({
           }}
           className="btn-ai"
         >
-          AI Suggest Summary
+          Improve summary
         </button>
       </SectionCard>
 
@@ -201,9 +234,16 @@ export default function ResumeEditor({
 
       <SectionCard
         title="Experience"
-        action={<button type="button" onClick={() => addItem("experience", { title: "", company: "", description: "" })} className="btn-secondary">+ Add</button>}
+        action={<button type="button" onClick={() => addItem("experience", {
+           title: "", 
+           company: "",
+           description: "", 
+           start: "",
+           end: "",
+           isCurrent: false,  
+          })} className="btn-secondary">+ Add</button>}
       >
-        {currentResume.experience.length === 0 ? <p className="text-sm text-slate-500">Add work history to populate this section.</p> : null}
+        {currentResume.experience.length === 0 ? (<p className="text-sm text-slate-500">No entries yet.</p>) : null}
         {currentResume.experience.map((exp, index) => (
           <div key={`${exp.title || "exp"}-${index}`} className="rounded-2xl border border-slate-200 p-4">
             <div className="mb-3 flex items-center justify-between gap-2">
@@ -217,6 +257,38 @@ export default function ResumeEditor({
               <input placeholder="Title" value={exp.title || ""} onChange={(e) => updateNestedArray("experience", index, "title", e.target.value)} className="input" />
               <input placeholder="Company" value={exp.company || ""} onChange={(e) => updateNestedArray("experience", index, "company", e.target.value)} className="input" />
             </div>
+            <div className="grid gap-3 md:grid-cols-2">
+              <input
+                type="date"
+                value={formatDate(exp.start)}
+                onChange={(e) =>
+                  updateNestedArray("experience", index, "start", e.target.value)
+                }
+                className="input"
+              />
+
+              {!exp.isCurrent && (
+                <input
+                  type="date"
+                  value={formatDate(exp.end)}
+                  onChange={(e) =>
+                    updateNestedArray("experience", index, "end", e.target.value)
+                  }
+                  className="input"
+                />
+              )}
+            </div>
+
+            <label className="flex items-center gap-2 text-sm">
+              <input
+                type="checkbox"
+                checked={exp.isCurrent || false}
+                onChange={(e) =>
+                  updateNestedArray("experience", index, "isCurrent", e.target.checked)
+                }
+              />
+              Currently Working
+            </label>
             <textarea placeholder="Description" value={exp.description || ""} onChange={(e) => updateNestedArray("experience", index, "description", e.target.value)} className="input min-h-28" />
             <div className="flex flex-wrap gap-2">
               <button
@@ -232,7 +304,7 @@ export default function ResumeEditor({
                 }}
                 className="btn-ai"
               >
-                AI Suggest
+                Improve
               </button>
               <button type="button" onClick={() => removeItem("experience", index)} className="btn-secondary">Remove</button>
             </div>
@@ -242,9 +314,15 @@ export default function ResumeEditor({
 
       <SectionCard
         title="Projects"
-        action={<button type="button" onClick={() => addItem("projects", { name: "", description: "" })} className="btn-secondary">+ Add</button>}
+        action={<button type="button" onClick={() => addItem("projects", { 
+          name: "", 
+          description: "",
+          start: "",
+          end: "",
+          isCurrent: false, 
+        })} className="btn-secondary">+ Add</button>}
       >
-        {currentResume.projects.length === 0 ? <p className="text-sm text-slate-500">Add project highlights to strengthen the resume.</p> : null}
+        {currentResume.projects.length === 0 ? <p className="text-sm text-slate-500">No entries yet.</p> : null}
         {currentResume.projects.map((project, index) => (
           <div key={`${project.name || "project"}-${index}`} className="rounded-2xl border border-slate-200 p-4">
             <div className="mb-3 flex items-center justify-between gap-2">
@@ -255,6 +333,38 @@ export default function ResumeEditor({
               </div>
             </div>
             <input placeholder="Project name" value={project.name || ""} onChange={(e) => updateNestedArray("projects", index, "name", e.target.value)} className="input" />
+            <div className="grid gap-3 md:grid-cols-2">
+              <input
+                type="date"
+                value={formatDate(project.start)}
+                onChange={(e) =>
+                  updateNestedArray("projects", index, "start", e.target.value)
+                }
+                className="input"
+              />
+
+              {!project.isCurrent && (
+                <input
+                  type="date"
+                  value={formatDate(project.end)}
+                  onChange={(e) =>
+                    updateNestedArray("projects", index, "end", e.target.value)
+                  }
+                  className="input"
+                />
+              )}
+            </div>
+
+            <label className="flex items-center gap-2 text-sm">
+              <input
+                type="checkbox"
+                checked={project.isCurrent || false}
+                onChange={(e) =>
+                  updateNestedArray("projects", index, "isCurrent", e.target.checked)
+                }
+              />
+              Currently Pursuing
+            </label>
             <textarea placeholder="Description" value={project.description || ""} onChange={(e) => updateNestedArray("projects", index, "description", e.target.value)} className="input min-h-28" />
             <div className="flex flex-wrap gap-2">
               <button
@@ -270,7 +380,7 @@ export default function ResumeEditor({
                 }}
                 className="btn-ai"
               >
-                AI Suggest
+                Improve
               </button>
               <button type="button" onClick={() => removeItem("projects", index)} className="btn-secondary">Remove</button>
             </div>
@@ -280,10 +390,18 @@ export default function ResumeEditor({
 
       <SectionCard
         title="Education"
-        action={<button type="button" onClick={() => addItem("education", { school: "", degree: "", field: "", description: "" })} className="btn-secondary">+ Add</button>}
+        action={<button type="button" onClick={() => addItem("education", { 
+          school: "", 
+          degree: "", 
+          field: "", 
+          description: "",
+          start: "",
+          end: "",
+          isCurrent: false,
+         })} className="btn-secondary">+ Add</button>}
       >
         {currentResume.education.map((education, index) => (
-          <div key={`${education.school || "education"}-${index}`} className="rounded-2xl border border-slate-200 p-4">
+          <div key={index} className="rounded-2xl border border-slate-200 p-4">
             <div className="mb-3 flex items-center justify-between gap-2">
               <p className="text-sm font-medium text-slate-700">Item {index + 1}</p>
               <div className="flex gap-2">
@@ -295,9 +413,57 @@ export default function ResumeEditor({
               <input placeholder="School" value={education.school || ""} onChange={(e) => updateNestedArray("education", index, "school", e.target.value)} className="input" />
               <input placeholder="Degree" value={education.degree || ""} onChange={(e) => updateNestedArray("education", index, "degree", e.target.value)} className="input" />
             </div>
+            <div className="grid gap-3 md:grid-cols-2">
+              <input
+                type="date"
+                value={formatDate(education.start)}
+                onChange={(e) =>
+                  updateNestedArray("education", index, "start", e.target.value)
+                }
+                className="input"
+              />
+
+              {!education.isCurrent && (
+                <input
+                  type="date"
+                  value={formatDate(education.end)}
+                  onChange={(e) =>
+                    updateNestedArray("education", index, "end", e.target.value)
+                  }
+                  className="input"
+                />
+              )}
+            </div>
+
+            <label className="flex items-center gap-2 text-sm">
+              <input
+                type="checkbox"
+                checked={education.isCurrent || false}
+                onChange={(e) =>
+                  updateNestedArray("education", index, "isCurrent", e.target.checked)
+                }
+              />
+              Currently Studying
+            </label>
             <input placeholder="Field of study" value={education.field || ""} onChange={(e) => updateNestedArray("education", index, "field", e.target.value)} className="input" />
             <textarea placeholder="Description" value={education.description || ""} onChange={(e) => updateNestedArray("education", index, "description", e.target.value)} className="input min-h-24" />
             <button type="button" onClick={() => removeItem("education", index)} className="btn-secondary">Remove</button>
+
+            <button
+              type="button"
+              onClick={async () => {
+                const response = await fetch("/api/ai/improve", {
+                  method: "POST",
+                  headers: { "Content-Type": "application/json" },
+                  body: JSON.stringify({ text: education.description }),
+                });
+                const data = await response.json();
+                if (data.success) updateNestedArray("education", index, "description", data.data);
+              }}
+              className="btn-ai"
+            >
+              Improve
+            </button>
           </div>
         ))}
       </SectionCard>
@@ -313,16 +479,16 @@ export default function ResumeEditor({
         <p className="text-sm text-slate-600">
           Current: <span className="font-medium text-slate-900">{templateLabel}</span>
         </p>
-        <p className="text-xs text-slate-500">Use the Templates tab for switching, exploring, and custom imports.</p>
+        <p className="text-xs text-slate-500">Manage this in the Templates tab.</p>
       </SectionCard>
 
       <div className="flex flex-wrap gap-3">
         <button type="button" onClick={handleSave} className="btn" disabled={saving}>
-          {saving ? "Saving..." : "Save Resume"}
+          {saving ? "Saving..." : "Save resume"}
         </button>
 
         <button type="button" onClick={() => onSelectResume?.(normalizeResume(currentResume))} className="btn-secondary">
-          Refresh preview state
+          Refresh preview
         </button>
       </div>
 
@@ -391,7 +557,7 @@ export default function ResumeEditor({
             </div>
           </div>
         ) : (
-          <p className="text-sm text-slate-500">Snapshots and saved resumes live here so the editor stays clean.</p>
+          <p className="text-sm text-slate-500">Open to manage snapshots and saved resumes.</p>
         )}
       </SectionCard>
     </div>

@@ -1,7 +1,6 @@
 import Groq from "groq-sdk";
 
 export async function POST(req) {
-
   if (!process.env.GROQ_API_KEY) {
     throw new Error("Missing GROQ_API_KEY");
   }
@@ -9,6 +8,7 @@ export async function POST(req) {
   const groq = new Groq({
     apiKey: process.env.GROQ_API_KEY,
   });
+
   try {
     const { text } = await req.json();
 
@@ -24,7 +24,13 @@ STRICT RULES:
 Format:
 {
   "name": "",
+  "headline": "",
   "email": "",
+  "linkedin": "",
+  "website": "",
+  "location": "",
+  "phone": "",
+  "summary": "",
   "skills": [],
   "experience": [
     {
@@ -39,7 +45,16 @@ Format:
       "description": ""
     }
   ],
-  "summary": ""
+  "education": [
+    {
+      "school": "",
+      "degree": "",
+      "field": "",
+      "start": "",
+      "end": "",
+      "description": ""
+    }
+  ]
 }
 
 User Input:
@@ -52,14 +67,12 @@ User Input:
     });
 
     let output = completion.choices?.[0]?.message?.content || "{}";
-
-    // 🛡️ Clean JSON (important)
     output = output.replace(/```json|```/g, "").trim();
 
     let parsed;
     try {
       parsed = JSON.parse(output);
-    } catch (err) {
+    } catch {
       return Response.json({
         success: false,
         error: "Invalid JSON from AI",
@@ -68,7 +81,6 @@ User Input:
     }
 
     return Response.json({ success: true, data: parsed });
-
   } catch (error) {
     return Response.json({ success: false, error: error.message });
   }

@@ -3,16 +3,16 @@ import SiteHeader from "@/components/SiteHeader";
 
 const features = [
   {
-    title: "Fast resume builder",
-    text: "Create, edit, and preview resumes in one place without fighting the layout.",
+    title: "Resume builder",
+    text: "Create, edit, and preview resumes in one place.",
   },
   {
-    title: "Template system",
-    text: "Choose built-in templates or upload a JSON reference to customize your own.",
+    title: "Templates",
+    text: "Use built-in templates or import your own config.",
   },
   {
-    title: "AI assistance",
-    text: "Generate drafts, improve bullets, and run ATS checks on demand.",
+    title: "AI tools",
+    text: "Generate drafts, improve content, and run ATS checks.",
   },
 ];
 
@@ -28,10 +28,10 @@ export default function Home() {
               Resume builder
             </span>
             <h1 className="mt-6 text-5xl font-semibold tracking-tight sm:text-6xl">
-              A clean resume workspace that feels like a real product.
+              Build resumes in one clean workspace.
             </h1>
             <p className="mt-6 max-w-xl text-lg leading-8 text-slate-600">
-              Build polished resumes, switch templates, upload your own design references, and keep your work organized with drafts and saved versions.
+              Edit content, switch templates, and export from the same workflow.
             </p>
 
             <div className="mt-8 flex flex-wrap gap-3">
@@ -56,16 +56,13 @@ export default function Home() {
           <div className="rounded-4xl border border-slate-200 bg-white p-4 shadow-2xl shadow-slate-200/60">
             <div className="rounded-3xl bg-slate-950 p-6 text-white">
               <p className="text-xs uppercase tracking-[0.28em] text-slate-400">Preview</p>
-              <h2 className="mt-3 text-3xl font-semibold">Your resume, properly framed</h2>
-              <p className="mt-3 text-sm leading-6 text-slate-300">
-                The builder lives on its own route, so the homepage stays simple and the editor stays focused.
-              </p>
+              <h2 className="mt-3 text-3xl font-semibold">Everything in one flow</h2>
               <div className="mt-8 grid gap-3">
                 {[
-                  "Home and Resume in the header",
                   "Editable templates",
-                  "PDF and image reference uploads",
-                  "Draft snapshots and autosave",
+                  "PDF and DOCX export",
+                  "Reference uploads",
+                  "Saved drafts",
                 ].map((item) => (
                   <div key={item} className="rounded-2xl border border-white/10 bg-white/5 px-4 py-3 text-sm text-slate-100">
                     {item}

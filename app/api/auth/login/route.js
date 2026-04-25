@@ -3,7 +3,7 @@ export const runtime = "nodejs";
 import bcrypt from "bcryptjs";
 import { connectDB } from "@/lib/db";
 import User from "@/models/user.model";
-import { assertCsrf, ensureCsrfToken } from "@/lib/csrf";
+import { assertCsrf } from "@/lib/csrf";
 import { issueRefreshTokenForUser, setAccessCookie, signAccessToken } from "@/lib/tokenAuth";
 
 function isEmail(value) {
@@ -13,9 +13,14 @@ function isEmail(value) {
 export async function POST(req) {
   try {
     await assertCsrf(req);
+
     const body = await req.json();
     const email = (body.email || "").toLowerCase().trim();
-    const password = body.password || "";
+    const password = body.password;
+
+    if (!password) {
+      return Response.json({ success: false, error: "Password is required" }, { status: 400 });
+    }
 
     if (!isEmail(email)) {
       return Response.json({ success: false, error: "Enter a valid email." }, { status: 400 });
@@ -36,7 +41,6 @@ export async function POST(req) {
     await issueRefreshTokenForUser(user._id.toString());
     const accessToken = signAccessToken({ userId: user._id.toString(), email: user.email });
     await setAccessCookie(accessToken);
-    await ensureCsrfToken();
 
     return Response.json({
       success: true,

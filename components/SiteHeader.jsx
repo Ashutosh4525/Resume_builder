@@ -6,7 +6,7 @@ import { useEffect, useMemo, useState } from "react";
 import { checkAccess } from "@/lib/clientAuth";
 import useLogout from "@/lib/hooks/useLogout";
 
-export default function SiteHeader({ ctaLabel = "Get Started", ctaHref = "/login", showAuthActions = true }) {
+export default function SiteHeader({ ctaLabel = "Login", ctaHref = "/login", showAuthActions = true }) {
   const { data: session, status } = useSession();
   const [tokenUser, setTokenUser] = useState(null);
 
@@ -68,7 +68,7 @@ export default function SiteHeader({ ctaLabel = "Get Started", ctaHref = "/login
           </span>
           <div>
             <p className="text-sm font-semibold text-slate-950">ResumeAI</p>
-            <p className="text-xs text-slate-500">Build resumes that feel polished.</p>
+            <p className="text-xs text-slate-500">Resume builder</p>
           </div>
         </Link>
 

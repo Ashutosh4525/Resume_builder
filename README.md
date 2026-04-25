@@ -1,4 +1,4 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://github.com/vercel/next.js/tree/canary/packages/create-next-app).
+Resume Builder (Next.js)
 
 ## Getting Started
 
@@ -16,9 +16,73 @@ bun dev
 
 Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
 
-You can start editing the page by modifying `app/page.js`. The page auto-updates as you edit the file.
+## Auth (httpOnly cookies + CSRF)
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+- Access token is stored in an httpOnly cookie (`rb_access`) instead of `localStorage`.
+- Refresh token is stored in an httpOnly cookie (`rb_refresh`).
+- Unsafe requests (`POST`, `PUT`, `DELETE`, etc.) require a CSRF header (`X-CSRF-Token`) matching the `rb_csrf` cookie.
+  - Client-side helper: `lib/clientAuth.js` (`authFetch`).
+  - CSRF bootstrap endpoint (token-auth APIs): `GET /api/csrf`.
+
+## Password Reset Emails (Resend / SendGrid)
+
+`POST /api/auth/forgot` generates a token and emails a reset link when an email provider is configured.
+
+Required env vars:
+
+- `EMAIL_FROM` (verified sender)
+- One of:
+  - `RESEND_API_KEY` (provider auto-detected as `resend`)
+  - `SENDGRID_API_KEY` (provider auto-detected as `sendgrid`)
+- Optional:
+  - `EMAIL_PROVIDER` (`resend` | `sendgrid`) to force a provider
+  - `APP_URL` (e.g. `http://localhost:3000`) to build the reset link; if omitted, it is derived from the request host.
+
+## Email Verification (Nodemailer / SMTP) (Optional)
+
+Scaffolded endpoints:
+
+- `POST /api/auth/verify/request` (requires auth + CSRF)
+- `GET /api/auth/verify/confirm?token=...`
+
+SMTP env vars (for Nodemailer):
+
+- `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`
+- `SMTP_FROM` (or reuse `EMAIL_FROM`)
+
+## Custom Resume Layout Controls
+
+In the Templates tab you can edit the custom template config (and export it as JSON):
+
+- Header alignment: `headerAlign` (`left` | `center` | `right`)
+- Section title decoration: `sectionTitleStyle` (`plain` | `line`)
+- Section title position (for `line`): `sectionTitlePlacement` (`start` | `center` | `end`)
+- Divider between sections: `dividerEnabled`, `dividerColor`, `dividerThickness`, `dividerMarginY`
+- Section spacing: `sectionGap`
+
+The template defaults live in `components/templates/templateLibrary.js`, and rendering logic is in `components/templates/TemplateRenderer.jsx`.
+
+Example `custom-template.json`:
+
+```json
+{
+  "name": "My Clean Template",
+  "layout": "single",
+  "accent": "#7c3aed",
+  "surface": "#ffffff",
+  "text": "#111827",
+  "muted": "#6b7280",
+  "sections": ["summary", "skills", "experience", "projects", "education"],
+  "headerAlign": "center",
+  "sectionTitleStyle": "line",
+  "sectionTitlePlacement": "center",
+  "sectionGap": 24,
+  "dividerEnabled": true,
+  "dividerColor": "#e5e7eb",
+  "dividerThickness": 1,
+  "dividerMarginY": 12
+}
+```
 
 ## Learn More
 

@@ -1,100 +1,171 @@
-﻿"use client";
+"use client";
 
 import { useState } from "react";
+import { normalizeResume } from "@/lib/resume";
 
-export default function ATSChecker({ resume }) {
+export default function ATSChecker({ resume, updateResume }) {
   const [jobDesc, setJobDesc] = useState("");
   const [result, setResult] = useState(null);
-  const [loading, setLoading] = useState(false);
+  const [improvedResume, setImprovedResume] = useState(null);
+  const [atsLoading, setAtsLoading] = useState(false);
+  const [fixLoading, setFixLoading] = useState(false);
   const [error, setError] = useState("");
 
   const handleCheck = async () => {
     if (!jobDesc.trim()) {
-      setError("Paste a job description first.");
+      setError("Paste job description first.");
       return;
     }
 
-    setLoading(true);
+    setAtsLoading(true);
     setError("");
 
     try {
       const res = await fetch("/api/ai/ats", {
         method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({
-          resume,
-          jobDescription: jobDesc,
-        }),
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ resume, jobDescription: jobDesc }),
       });
 
       const data = await res.json();
+      if (!res.ok || !data.success) throw new Error(data.error || "ATS analysis failed");
 
-      if (data.success) {
-        setResult(data.data);
-      } else {
-        setError(data.error || "Unable to analyze resume.");
-      }
+      setResult(data.data);
     } catch (err) {
-      setError("ATS analysis failed.");
+      console.error(err);
+      setError(err.message);
     } finally {
-      setLoading(false);
+      setAtsLoading(false);
     }
+  };
+
+  const bulletsFromItem = (item) => {
+    if (Array.isArray(item?.points) && item.points.length) return item.points;
+    if (typeof item?.description !== "string") return [];
+
+    return item.description
+      .split(/\r?\n/)
+      .map((line) => line.trim())
+      .filter(Boolean);
+  };
+
+  const handleAutoFix = async () => {
+    if (!jobDesc.trim()) {
+      setError("Paste job description first.");
+      return;
+    }
+
+    setFixLoading(true);
+    setError("");
+
+    try {
+      const res = await fetch("/api/ai/improve-full", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ resume, jobDescription: jobDesc }),
+      });
+
+      const data = await res.json();
+      if (!res.ok || !data.success) throw new Error(data.error || "Resume optimization failed");
+
+      setImprovedResume(normalizeResume(data.data));
+    } catch (err) {
+      console.error(err);
+      setError(err.message);
+    } finally {
+      setFixLoading(false);
+    }
+  };
+
+  const getScoreColor = (score) => {
+    if (score < 50) return "bg-red-500";
+    if (score < 75) return "bg-yellow-500";
+    return "bg-green-600";
   };
 
   return (
     <div className="card space-y-4">
-      <div>
-        <h2 className="text-lg font-semibold text-slate-900">ATS Checker</h2>
-        <p className="text-sm text-slate-500">Compare your resume to a job description and identify gaps.</p>
-      </div>
+      <h2 className="text-lg font-semibold">ATS Check</h2>
 
       <textarea
-        placeholder="Paste job description..."
+        placeholder="Paste the job description"
         value={jobDesc}
         onChange={(e) => setJobDesc(e.target.value)}
         className="input min-h-40"
       />
 
-      <button
-        onClick={handleCheck}
-        className="btn"
-        type="button"
-      >
-        {loading ? "Analyzing..." : "Check ATS Score"}
+      <button onClick={handleCheck} className="btn" disabled={atsLoading || fixLoading}>
+        {atsLoading ? "Analyzing..." : "Check score"}
       </button>
 
-      {error ? <p className="text-sm text-red-600">{error}</p> : null}
+      {error && <p className="text-red-500">{error}</p>}
 
       {result && (
-        <div className="rounded-3xl border border-slate-200 bg-slate-50 p-5">
-          <div className="flex items-center justify-between gap-3">
-            <h3 className="text-xl font-semibold text-slate-900">Score</h3>
-            <span className="rounded-full bg-violet-600 px-4 py-2 text-sm font-semibold text-white">
-              {result.score}/100
-            </span>
+        <div className="rounded-xl border p-4">
+          <p className="font-semibold">Score: {result.score}/100</p>
+
+          <div className="mt-2 h-2 rounded bg-gray-200">
+            <div
+              className={`h-full ${getScoreColor(result.score)}`}
+              style={{ width: `${result.score}%` }}
+            />
           </div>
 
-          <div className="mt-5 grid gap-4 md:grid-cols-2">
-            <div>
-              <h4 className="font-semibold text-slate-900">Missing Keywords</h4>
-              <ul className="mt-2 space-y-1 text-sm text-slate-700">
-                {result.missingKeywords.map((k, i) => (
-                  <li key={i}>- {k}</li>
+          <ul className="mt-3 text-sm">
+            {result.missingKeywords?.map((keyword, index) => (
+              <li key={index}>- {keyword}</li>
+            ))}
+          </ul>
+
+          <ul className="mt-3 text-sm">
+            {result.improvements?.map((improvement, index) => (
+              <li key={index}>
+                - {improvement.text} (+{improvement.impact}%)
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+
+      <button onClick={handleAutoFix} className="btn" disabled={atsLoading || fixLoading}>
+        {fixLoading ? "Optimizing..." : "Optimize resume"}
+      </button>
+
+      {improvedResume && (
+        <div className="rounded-xl border bg-white p-4">
+          <h3 className="font-semibold">Updated resume</h3>
+
+          <p className="mt-2 text-sm">
+            <strong>Summary:</strong> {improvedResume.summary}
+          </p>
+
+          {improvedResume.experience?.map((exp, index) => (
+            <div key={index} className="mt-2">
+              <p className="font-medium">
+                {exp.title} - {exp.company}
+              </p>
+              <ul className="ml-5 list-disc text-sm">
+                {bulletsFromItem(exp).map((point, pointIndex) => (
+                  <li key={pointIndex}>{point}</li>
                 ))}
               </ul>
             </div>
+          ))}
 
-            <div>
-              <h4 className="font-semibold text-slate-900">Improvements</h4>
-              <ul className="mt-2 space-y-1 text-sm text-slate-700">
-                {result.improvements.map((imp, i) => (
-                  <li key={i}>- {imp}</li>
-                ))}
-              </ul>
-            </div>
-          </div>
+          <button
+            onClick={() => {
+              if (typeof updateResume === "function") {
+                updateResume(improvedResume);
+                setImprovedResume(null);
+              } else {
+                console.warn("updateResume not provided");
+              }
+            }}
+            className="btn mt-3"
+            disabled={typeof updateResume !== "function"}
+          >
+            Apply Changes
+          </button>
         </div>
       )}
     </div>

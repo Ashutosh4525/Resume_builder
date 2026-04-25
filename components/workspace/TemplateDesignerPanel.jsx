@@ -355,15 +355,14 @@ useEffect(() => {
         <div className="card">
           <p className="text-xs font-semibold uppercase tracking-[0.18em] text-slate-500">Reference</p>
           <p className="mt-2 text-sm text-slate-600">
-            Upload an image or PDF as a visual reference. This does not auto-convert it into JSON, but you can keep it
-            beside your live preview.
+            Upload an image or PDF as a visual reference.
           </p>
 
           <div className="mt-4 grid gap-4 md:grid-cols-2 lg:grid-cols-1 ">
             <div>
               <label className="block text-sm font-medium text-slate-700">Upload reference</label>
               <input type="file" accept="image/*,application/pdf" onChange={uploadReference} className="input mt-2 py-2" />
-              <p className="mt-2 text-xs text-slate-500">Tip: upload an image if you want “Export + reference”.</p>
+              <p className="mt-2 text-xs text-slate-500">Upload an image to enable Export + reference.</p>
             </div>
             <div className="flex flex-col sm:flex-row items-stretch lg:items-center justify-end lg:justify-center gap-2">
               <button type="button" onClick={() => exportJson()} className="btn-secondary w-full lg:w-auto">
@@ -423,7 +422,7 @@ useEffect(() => {
           onClick={() => setPreviewOpen(true)}
           className="fixed bottom-6 right-6 z-50 rounded-full bg-black px-5 py-3 text-white shadow-lg"
         >
-          Preview Resume
+          Preview
         </button>
       )}
 
@@ -434,7 +433,7 @@ useEffect(() => {
             <div className="flex items-center justify-between gap-3">
               <div>
                 <p className="text-xs uppercase tracking-[0.28em] text-slate-500">Live Preview</p>
-                <p className="mt-1 text-lg font-semibold text-slate-900">Dummy resume</p>
+                <p className="mt-1 text-lg font-semibold text-slate-900">Sample resume</p>
               </div>
               <button type="button" onClick={() => setPreviewOpen((v) => !v)} className="btn-secondary px-4 py-2">
                 {previewOpen ? "Hide" : "Show"}
@@ -473,7 +472,7 @@ useEffect(() => {
                 </div>
               </>
             ) : (
-              <p className="mt-4 text-sm text-slate-600">Hide preview while you focus on controls. Your changes still save.</p>
+              <p className="mt-4 text-sm text-slate-600">Preview hidden.</p>
             )}
           </div>
         </aside>

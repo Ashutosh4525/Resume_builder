@@ -44,8 +44,8 @@ export default function AIChatBox({ onGenerate }) {
     <div className="card">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <h2 className="text-lg font-semibold text-slate-900">AI Resume Starter</h2>
-          <p className="text-sm text-slate-500">Generate a structured draft from a short summary.</p>
+          <h2 className="text-lg font-semibold text-slate-900">AI Draft</h2>
+          <p className="text-sm text-slate-500">Generate a draft from a short summary.</p>
         </div>
         <button
           type="button"
@@ -60,21 +60,21 @@ export default function AIChatBox({ onGenerate }) {
       {open ? (
         <>
           <textarea
-            placeholder="Describe your experience..."
+            placeholder="Describe your background"
             value={text}
             onChange={(e) => setText(e.target.value)}
             className="input mt-4 min-h-32"
           />
 
           <button onClick={handleGenerate} className="btn mt-3" type="button">
-            {loading ? "Generating..." : "Generate Resume"}
+            {loading ? "Generating..." : "Generate draft"}
           </button>
 
           {error ? <p className="mt-3 text-sm text-red-600">{error}</p> : null}
         </>
       ) : (
         <p className="mt-4 text-sm text-slate-600">
-          Keep this collapsed while editing. Open it when you want a quick first draft.
+          Open when you want a quick draft.
         </p>
       )}
     </div>

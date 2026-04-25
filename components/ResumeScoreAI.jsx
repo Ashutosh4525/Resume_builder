@@ -31,11 +31,11 @@ export default function ResumeScoreAI({ resume }) {
     <div className="card space-y-4">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <h2 className="text-lg font-semibold text-slate-900">Resume Scoring AI</h2>
-          <p className="text-sm text-slate-500">Get strengths, issues, and quick fixes. No job description needed.</p>
+          <h2 className="text-lg font-semibold text-slate-900">Resume Review</h2>
+          <p className="text-sm text-slate-500">Review strengths, issues, and fixes.</p>
         </div>
         <button type="button" onClick={run} className="btn" disabled={loading}>
-          {loading ? "Scoring..." : "Score my resume"}
+          {loading ? "Scoring..." : "Run review"}
         </button>
       </div>
 
@@ -81,4 +81,3 @@ export default function ResumeScoreAI({ resume }) {
     </div>
   );
 }
-

@@ -14,10 +14,11 @@ import TemplateGallery from "@/components/TemplateGallery";
 import WorkspaceTabs from "@/components/WorkspaceTabs";
 import { WorkspaceActionsProvider } from "@/components/workspace/WorkspaceActionsContext";
 import TemplateDesignerPanel from "@/components/workspace/TemplateDesignerPanel";
-import { createEmptyResume, normalizeResume } from "@/lib/resume";
+import { createEmptyResume, mergeResumePatch, normalizeResume } from "@/lib/resume";
 import { defaultCustomTemplate } from "@/components/templates/templateLibrary";
 import { checkAccess, refreshAccessToken } from "@/lib/clientAuth";
 import { buildWorkspaceStorageKey, setActiveWorkspaceKey } from "@/lib/workspaceStorage";
+import { optimizeForOnePage } from "@/lib/resumeOptimize";
 
 export default function ResumePage() {
   const { data: session, status } = useSession();
@@ -34,11 +35,24 @@ export default function ResumePage() {
   const [tokenReady, setTokenReady] = useState(false);
   const [canvasZoom, setCanvasZoom] = useState(0.72);
   const [overlay, setOverlay] = useState(null);
+  const [exportMenuOpen, setExportMenuOpen] = useState(false);
+  const [pageCount, setPageCount] = useState(1);
+  const [onePageMode, setOnePageMode] = useState(false);
   const contentRef = useRef(null);
+  const exportMenuRef = useRef(null);
+
+  const adjustZoom = (direction) => {
+    setCanvasZoom((currentZoom) => {
+      const delta = direction === "in" ? 0.08 : -0.08;
+      const nextZoom = Math.round((currentZoom + delta) * 100) / 100;
+      return Math.min(1.35, Math.max(0.35, nextZoom));
+    });
+  };
 
   const handleTabChange = (nextTab) => {
     setActiveTab(nextTab);
     setOverlay(null);
+    setExportMenuOpen(false);
   };
 
   const openMobilePreview = () => {
@@ -49,6 +63,19 @@ export default function ResumePage() {
     if (!contentRef.current) return;
     contentRef.current.scrollTo({ top: 0, behavior: "smooth" });
   }, [activeTab]);
+
+  useEffect(() => {
+    if (!exportMenuOpen) return;
+
+    const handlePointerDown = (event) => {
+      if (!exportMenuRef.current?.contains(event.target)) {
+        setExportMenuOpen(false);
+      }
+    };
+
+    document.addEventListener("pointerdown", handlePointerDown);
+    return () => document.removeEventListener("pointerdown", handlePointerDown);
+  }, [exportMenuOpen]);
 
   useEffect(() => {
     const ensureTokenAuth = async () => {
@@ -198,11 +225,13 @@ export default function ResumePage() {
   };
 
   const handleExportPdf = () => {
+    setExportMenuOpen(false);
     const qs = storageKey ? `?ws=${encodeURIComponent(storageKey)}` : "";
     window.open(`/resume/print${qs}`, "_blank", "noopener,noreferrer");
   };
 
   const handleExportDocx = async () => {
+    setExportMenuOpen(false);
     try {
       const res = await fetch("/api/export/docx", {
         method: "POST",
@@ -242,8 +271,8 @@ export default function ResumePage() {
       <main className="relative z-10 min-h-screen overflow-hidden">
         <div className="flex h-full flex-col">
           <HeaderBar
-            title="Build, preview, and tune your resume"
-            subtitle="Save profiles, switch templates, and keep everything in one workspace."
+            title="Resume workspace"
+            subtitle="A calmer workspace for editing on desktop and mobile."
             navItems={[
               { href: "/", label: "Home" },
               { href: "/resume", label: "Resume", active: true },
@@ -252,28 +281,83 @@ export default function ResumePage() {
             onPrimaryAction={() => handleTabChange("templates")}
           />
 
-          <div className="border-b border-slate-200 bg-white px-6 py-4 text-sm text-slate-600">
-            <div className="flex flex-wrap items-center justify-between gap-4">
-              <div className="flex items-center gap-3">
-                <span className="hidden md:inline">Focus mode for editing, previewing, and exporting.</span>
+          <div className="border-b border-slate-200 bg-gradient-to-b from-white to-slate-50/80 px-4 py-4 text-sm text-slate-600 sm:px-6">
+            <div className="mx-auto flex max-w-7xl flex-col gap-4">
+              <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
+                <div className="space-y-1">
+                  <p className="text-xs font-semibold uppercase tracking-[0.28em] text-slate-500">Workspace flow</p>
+                  <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-slate-600">
+                    <span>Edit content</span>
+                    <span className="hidden text-slate-300 sm:inline">•</span>
+                    <span>Preview in real time</span>
+                    <span className="hidden text-slate-300 sm:inline">•</span>
+                    <span>Export when ready</span>
+                  </div>
+                </div>
+
+                <div className="flex flex-wrap items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={openMobilePreview}
+                    className="btn-secondary px-4 py-2.5 lg:hidden"
+                  >
+                    Preview
+                  </button>
+
+                  {!previewDockOpen ? (
+                    <button
+                      type="button"
+                      onClick={() => setPreviewDockOpen(true)}
+                      className="btn-secondary hidden px-4 py-2.5 lg:inline-flex"
+                    >
+                      Show live preview
+                    </button>
+                  ) : null}
+
+                  <div ref={exportMenuRef} className="relative">
+                    <button
+                      type="button"
+                      onClick={() => setExportMenuOpen((open) => !open)}
+                      aria-expanded={exportMenuOpen}
+                      className="btn-secondary gap-2 px-4 py-2.5"
+                    >
+                      <span>Export</span>
+                      <span aria-hidden="true" className={`text-xs transition ${exportMenuOpen ? "rotate-180" : ""}`}>
+                        ▼
+                      </span>
+                    </button>
+
+                    {exportMenuOpen ? (
+                      <div className="absolute right-0 top-[calc(100%+0.6rem)] z-40 w-52 rounded-3xl border border-slate-200 bg-white p-2 shadow-xl shadow-slate-900/10">
+                        <button
+                          type="button"
+                          onClick={handleExportPdf}
+                          className="flex w-full items-center justify-between rounded-2xl px-4 py-3 text-left text-sm font-medium text-slate-800 transition hover:bg-slate-50"
+                        >
+                          <span>Export PDF</span>
+                          <span className="text-xs uppercase tracking-[0.2em] text-slate-400">Print</span>
+                        </button>
+                        <button
+                          type="button"
+                          onClick={handleExportDocx}
+                          className="flex w-full items-center justify-between rounded-2xl px-4 py-3 text-left text-sm font-medium text-slate-800 transition hover:bg-slate-50"
+                        >
+                          <span>Export DOCX</span>
+                          <span className="text-xs uppercase tracking-[0.2em] text-slate-400">File</span>
+                        </button>
+                      </div>
+                    ) : null}
+                  </div>
+                </div>
               </div>
 
-              <div className="flex flex-wrap items-center gap-2">
-                <button type="button" onClick={handleExportDocx} className="btn-secondary">
-                  Export DOCX
-                </button>
-                <button type="button" onClick={handleExportPdf} className="btn-secondary">
-                  Export PDF
-                </button>
+              <div className="rounded-[28px] border border-slate-200 bg-white/80 p-2 shadow-sm">
+                <WorkspaceTabs activeTab={activeTab} onTabChange={handleTabChange} />
               </div>
-            </div>
-
-            <div className="mt-4">
-              <WorkspaceTabs activeTab={activeTab} onTabChange={handleTabChange} />
             </div>
           </div>
 
-          <div ref={contentRef} className="flex-1 p-3 sm:p-4 lg:p-6">
+          <div ref={contentRef} className="flex-1 px-3 pb-24 pt-3 sm:p-4 lg:p-6">
 
              {activeTab === "templates" ? (
               <div className="mx-auto max-w-6xl">
@@ -320,11 +404,11 @@ export default function ResumePage() {
                     previewDockOpen ? "hidden lg:block" : "hidden"
                   }`}
                 >
-                  <div className="card w-full h-380  ">
+                  <div className="card flex min-h-[380px] w-full flex-col overflow-hidden border-slate-200 bg-[linear-gradient(180deg,rgba(255,255,255,0.98),rgba(248,250,252,0.98))]">
                     <div className="mb-4 flex items-center justify-between gap-3">
                       <div>
-                        <p className="text-xs uppercase tracking-[0.28em] text-slate-500">Live Canvas</p>
-                        <h3 className="mt-1 text-xl font-semibold text-slate-900">Preview and export</h3>
+                        <p className="text-xs uppercase tracking-[0.28em] text-slate-500">Preview</p>
+                        <h3 className="mt-1 text-xl font-semibold text-slate-900">Resume preview</h3>
                       </div>
                       <button
                         type="button"
@@ -335,15 +419,16 @@ export default function ResumePage() {
                       </button>
                     </div>
                     <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
-                      <div className="flex items-center gap-3">
+                      <div className="flex min-w-0 flex-1 items-center gap-3">
                         <span className="text-xs font-medium uppercase tracking-[0.28em] text-slate-500">Zoom</span>
                         <input
                           type="range"
-                          min="0.4"
-                          max="1.2"
+                          min="0.35"
+                          max="1.35"
                           step="0.01"
                           value={canvasZoom}
                           onChange={(e) => setCanvasZoom(Number(e.target.value))}
+                          className="min-w-0 flex-1"
                         />
                         <span className="text-sm text-slate-600">{Math.round(canvasZoom * 100)}%</span>
                       </div>
@@ -353,14 +438,14 @@ export default function ResumePage() {
                         </button>
                         <button
                           type="button"
-                          onClick={() => setCanvasZoom((z) => Math.min(1.2, Math.round((z + 0.08) * 100) / 100))}
+                          onClick={() => adjustZoom("in")}
                           className="btn-secondary"
                         >
                           +
                         </button>
                         <button
                           type="button"
-                          onClick={() => setCanvasZoom((z) => Math.max(0.4, Math.round((z - 0.08) * 100) / 100))}
+                          onClick={() => adjustZoom("out")}
                           className="btn-secondary"
                         >
                           -
@@ -370,30 +455,36 @@ export default function ResumePage() {
                     <div className="mb-4">
                       <ATSScoreMeter resume={resume} />
                     </div>
-                    <div className="flex-1 flex justify-center items-center overflow-hidden">
-                     <div className="w-full max-w-212.5 h-full flex items-center justify-center">
-                    <ResumePreview
-                      templateId={templateId}
-                      templateConfig={templateConfig}
-                      data={resume}
-                      zoom={canvasZoom}
-                      frame="tight"
-                      // className="max-h-[70vh] sm:max-h-none"
-                      className="h-full w-full"
-                    />
-                    </div>
+                    <div className="flex flex-1 items-center justify-center overflow-hidden">
+                     <div className="flex h-full w-full max-w-[850px] items-center justify-center">
+                      <ResumePreview
+                        templateId={templateId}
+                        templateConfig={templateConfig}
+                        data={resume}
+                        zoom={canvasZoom}
+                        frame="tight"
+                        className="h-full w-full"
+                      />
+                     </div>
                     </div>
                   </div>
                 </div>
               </div>
 
-              <button
-                type="button"
-                onClick={openMobilePreview}
-                className="fixed bottom-6 right-6 z-40 rounded-full bg-slate-950 px-5 py-3 text-sm font-semibold text-white shadow-lg shadow-slate-950/30 transition hover:bg-slate-900 lg:hidden"
-              >
-                Preview
-              </button>
+              <div className="fixed inset-x-0 bottom-0 z-40 border-t border-slate-200 bg-white/95 p-3 shadow-[0_-12px_30px_-22px_rgba(15,23,42,0.45)] backdrop-blur lg:hidden">
+                <div className="mx-auto flex max-w-md items-center gap-3">
+                  <button
+                    type="button"
+                    onClick={openMobilePreview}
+                    className="btn flex-1 px-4 py-3"
+                  >
+                    Open preview
+                  </button>
+                  <div className="rounded-2xl border border-slate-200 bg-white px-4 py-3 text-sm font-medium text-slate-600">
+                    Export in menu
+                  </div>
+                </div>
+              </div>
 
               {overlay === "mobilePreview" ? (
                 <div className="fixed inset-0 z-50 md:hidden">
@@ -403,46 +494,68 @@ export default function ResumePage() {
                     className="absolute inset-0 bg-black/55"
                     onClick={() => setOverlay(null)}
                   />
-                  <div className="relative mx-auto mt-6 w-[min(980px,calc(100vw-1.25rem))]">
-                    <div className="rounded-3xl border border-slate-200 bg-white p-4 shadow-2xl">
-                      <div className="flex items-center justify-between gap-3">
-                        <div>
-                          <p className="text-xs uppercase tracking-[0.28em] text-slate-500">Live preview</p>
-                          <p className="mt-1 text-lg font-semibold text-slate-900">Canvas</p>
+                  <div className="relative flex h-full w-full items-end justify-center p-2">
+                    <div className="flex h-[min(88vh,820px)] w-full max-w-xl flex-col overflow-hidden rounded-[30px] border border-slate-200 bg-white shadow-2xl">
+                      <div className="border-b border-slate-200 bg-white px-4 py-4">
+                        <div className="flex items-center justify-between gap-3">
+                          <div>
+                            <p className="text-xs uppercase tracking-[0.28em] text-slate-500">Live preview</p>
+                            <p className="mt-1 text-lg font-semibold text-slate-900">Preview</p>
+                          </div>
+                          <button type="button" onClick={() => setOverlay(null)} className="btn-secondary px-4 py-2">
+                            Close
+                          </button>
                         </div>
-                        <button type="button" onClick={() => setOverlay(null)} className="btn-secondary px-4 py-2">
-                          Close
-                        </button>
+
+                        <div className="mt-4 flex flex-col gap-3">
+                          <div className="flex items-center gap-3">
+                            <span className="text-xs font-medium uppercase tracking-[0.28em] text-slate-500">Zoom</span>
+                            <button type="button" onClick={() => adjustZoom("out")} className="btn-secondary px-3 py-2">
+                              -
+                            </button>
+                            <input
+                              type="range"
+                              min="0.35"
+                              max="1.35"
+                              step="0.01"
+                              value={canvasZoom}
+                              onChange={(e) => setCanvasZoom(Number(e.target.value))}
+                              className="min-w-0 flex-1"
+                            />
+                            <button type="button" onClick={() => adjustZoom("in")} className="btn-secondary px-3 py-2">
+                              +
+                            </button>
+                          </div>
+                          <div className="flex items-center justify-between text-sm text-slate-600">
+                            <span>{Math.round(canvasZoom * 100)}%</span>
+                            <span>Pinch and drag to inspect details</span>
+                          </div>
+                        </div>
                       </div>
 
-                      <div className="mt-4 flex items-center justify-between gap-3">
-                        <div className="flex items-center gap-3">
-                          <span className="text-xs font-medium uppercase tracking-[0.28em] text-slate-500">Zoom</span>
-                          <input
-                            type="range"
-                            min="0.35"
-                            max="1.05"
-                            step="0.01"
-                            value={canvasZoom}
-                            onChange={(e) => setCanvasZoom(Number(e.target.value))}
+                      <div className="min-h-0 flex-1 overflow-auto bg-slate-100 p-3">
+                        <div className="mx-auto w-full max-w-max">
+                          <FitResumePreview
+                            templateId={templateId}
+                            templateConfig={templateConfig}
+                            data={resume}
+                            zoom={canvasZoom}
+                            capToFitOnMobile={false}
+                            frame="tight"
+                            className="min-h-full w-full overflow-auto"
                           />
-                          <span className="text-sm text-slate-600">{Math.round(canvasZoom * 100)}%</span>
                         </div>
-                        <button type="button" onClick={handleExportPdf} className="btn-secondary px-4 py-2">
-                          Export
-                        </button>
                       </div>
 
-                      <div className="mt-4">
-                        <FitResumePreview
-                          templateId={templateId}
-                          templateConfig={templateConfig}
-                          data={resume}
-                          zoom={canvasZoom}
-                          onZoomClamp={(next) => setCanvasZoom(next)}
-                          frame="tight"
-                          className="h-[72vh] w-full"
-                        />
+                      <div className="border-t border-slate-200 bg-white p-3">
+                        <div className="flex items-center gap-3">
+                          <button type="button" onClick={handleExportPdf} className="btn flex-1 px-4 py-3">
+                            Export PDF
+                          </button>
+                          <button type="button" onClick={handleExportDocx} className="btn-secondary flex-1 px-4 py-3">
+                            Export DOCX
+                          </button>
+                        </div>
                       </div>
                     </div>
                   </div>
@@ -453,11 +566,32 @@ export default function ResumePage() {
 
             {activeTab === "preview" ? (
               <div className="mx-auto max-w-6xl">
+                <div className="mb-4 flex items-center justify-between">
+                  <div className="flex items-center gap-2">
+                    <span className="text-sm font-medium text-slate-700">
+                      Pages: {pageCount}
+                    </span>
+                  </div>
+                  {pageCount > 1 && (
+                    <label className="flex items-center gap-2 cursor-pointer">
+                      <input
+                        type="checkbox"
+                        checked={onePageMode}
+                        onChange={(e) => setOnePageMode(e.target.checked)}
+                        className="w-4 h-4"
+                      />
+                      <span className="text-sm font-medium text-slate-700">
+                        Optimize for 1 page
+                      </span>
+                    </label>
+                  )}
+                </div>
                 <FitResumePreview
                   templateId={templateId}
                   templateConfig={templateConfig}
-                  data={resume}
+                  data={onePageMode ? optimizeForOnePage(resume) : resume}
                   frame="tight"
+                  onPageCountChange={setPageCount}
                 />
               </div>
             ) : null}
@@ -465,7 +599,10 @@ export default function ResumePage() {
             {activeTab === "ats" ? (
               <div className="mx-auto max-w-5xl space-y-6">
                 <ResumeScoreAI resume={resume} />
-                <ATSChecker resume={resume} />
+                <ATSChecker
+                  resume={resume}
+                  updateResume={(newResume) => setResume((prev) => mergeResumePatch(prev, newResume))}
+                />
               </div>
             ) : null}
 

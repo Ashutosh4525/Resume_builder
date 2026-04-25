@@ -286,9 +286,9 @@ export default function TemplateDesignerPage() {
         <div className="flex flex-wrap items-center justify-between gap-4">
           <div>
             <p className="text-xs uppercase tracking-[0.28em] text-slate-500">Template Designer</p>
-            <h1 className="mt-1 text-3xl font-semibold tracking-tight">Craft your custom template</h1>
+            <h1 className="mt-1 text-3xl font-semibold tracking-tight">Custom template</h1>
             <p className="mt-2 text-sm text-slate-600">
-              Changes auto-save into your current workspace and show up in the Resume page.
+              Changes auto-save to the current workspace.
             </p>
           </div>
 
@@ -488,15 +488,14 @@ export default function TemplateDesignerPage() {
             <div className="card">
               <p className="text-xs font-semibold uppercase tracking-[0.18em] text-slate-500">Reference</p>
               <p className="mt-2 text-sm text-slate-600">
-                Upload an image or PDF as a visual reference. This page does not auto-convert it into JSON, but you can keep
-                it beside your live preview.
+                Upload an image or PDF as a visual reference.
               </p>
 
               <div className="mt-4 grid gap-4 md:grid-cols-2">
                 <div>
                   <label className="block text-sm font-medium text-slate-700">Upload reference</label>
                   <input type="file" accept="image/*,application/pdf" onChange={uploadReference} className="input mt-2 py-2" />
-                  <p className="mt-2 text-xs text-slate-500">Tip: upload an image if you want “Export + reference”.</p>
+                  <p className="mt-2 text-xs text-slate-500">Upload an image to enable Export + reference.</p>
                 </div>
                 <div className="flex items-end justify-end">
                   <button type="button" onClick={() => setConfig(defaultCustomTemplate())} className="btn-secondary">
@@ -534,7 +533,7 @@ export default function TemplateDesignerPage() {
               <div className="flex items-center justify-between gap-3">
                 <div>
                   <p className="text-xs uppercase tracking-[0.28em] text-slate-500">Live Preview</p>
-                  <p className="mt-1 text-lg font-semibold text-slate-900">Dummy resume</p>
+                  <p className="mt-1 text-lg font-semibold text-slate-900">Sample resume</p>
                 </div>
                 <button type="button" onClick={() => setPreviewOpen((v) => !v)} className="btn-secondary px-4 py-2">
                   {previewOpen ? "Hide" : "Show"}
@@ -574,7 +573,7 @@ export default function TemplateDesignerPage() {
                 </>
               ) : (
                 <p className="mt-4 text-sm text-slate-600">
-                  Hide preview while you focus on controls. Your changes still save.
+                  Preview hidden.
                 </p>
               )}
             </div>

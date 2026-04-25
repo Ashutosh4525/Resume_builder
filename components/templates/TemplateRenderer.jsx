@@ -42,6 +42,26 @@ function formatDate(value) {
   return new Intl.DateTimeFormat("en", { month: "short", year: "numeric" }).format(date);
 }
 
+function formatDateRange(item) {
+  const start = formatDate(item?.start);
+  const end = item?.isCurrent ? "Present" : formatDate(item?.end);
+  return [start, end].filter(Boolean).join(" - ");
+}
+
+function toBullets(item) {
+  if (Array.isArray(item?.points) && item.points.length) {
+    return item.points.map((point) => point?.toString().trim()).filter(Boolean).slice(0, 3);
+  }
+
+  if (typeof item?.description !== "string") return [];
+
+  return item.description
+    .split("\n")
+    .map((line) => line.trim())
+    .filter(Boolean)
+    .slice(0, 3);
+}
+
 function ContactLine({ data, muted, align = "left" }) {
   const items = [data.email, data.phone, data.location, data.website, data.linkedin].filter(Boolean);
   if (!items.length) return null;
@@ -88,11 +108,15 @@ function ExperienceList({ items, muted }) {
               {item.title || "Role"}{item.company ? ` - ${item.company}` : ""}
             </p>
             <p className="text-xs" style={{ color: muted }}>
-              {[formatDate(item.start), formatDate(item.end)].filter(Boolean).join(" - ")}
+              {formatDateRange(item)}
             </p>
           </div>
-          {item.description ? (
-            <p className="mt-1 whitespace-pre-line text-sm leading-6 text-slate-700">{item.description}</p>
+          {toBullets(item).length ? (
+            <ul className="mt-1 ml-4 space-y-1 text-sm leading-5 text-slate-700 list-disc">
+              {toBullets(item).map((bullet, i) => (
+                <li key={i}>{bullet}</li>
+              ))}
+            </ul>
           ) : null}
         </div>
       ))}
@@ -110,11 +134,15 @@ function ProjectList({ items, muted }) {
           <div className="flex flex-wrap items-baseline justify-between gap-2">
             <p className="font-semibold text-slate-900">{item.name || "Project"}</p>
             <p className="text-xs" style={{ color: muted }}>
-              {[formatDate(item.start), formatDate(item.end)].filter(Boolean).join(" - ")}
+              {formatDateRange(item)}
             </p>
           </div>
-          {item.description ? (
-            <p className="mt-1 whitespace-pre-line text-sm leading-6 text-slate-700">{item.description}</p>
+          {toBullets(item).length ? (
+            <ul className="mt-1 ml-4 space-y-1 text-sm leading-5 text-slate-700 list-disc">
+              {toBullets(item).map((bullet, i) => (
+                <li key={i}>{bullet}</li>
+              ))}
+            </ul>
           ) : null}
         </div>
       ))}
@@ -134,7 +162,7 @@ function EducationList({ items, muted }) {
               {item.school || "School"}{item.degree ? ` - ${item.degree}` : ""}
             </p>
             <p className="text-xs" style={{ color: muted }}>
-              {[formatDate(item.start), formatDate(item.end)].filter(Boolean).join(" - ")}
+              {formatDateRange(item)}
             </p>
           </div>
           {item.field ? <p className="text-sm text-slate-700">{item.field}</p> : null}

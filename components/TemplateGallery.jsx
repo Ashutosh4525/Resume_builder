@@ -219,7 +219,7 @@ export default function TemplateGallery({ templateId, onTemplateChange, template
 
         <div className="rounded-3xl border border-slate-200 bg-slate-50 p-3">
           <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
-            <p className="text-sm font-medium text-slate-700">Scroll to explore. Use zoom for readability.</p>
+            <p className="text-sm font-medium text-slate-700">Preview</p>
             <div className="flex items-center gap-3">
               <label className="text-sm text-slate-600">Zoom</label>
               <input
@@ -290,7 +290,7 @@ export default function TemplateGallery({ templateId, onTemplateChange, template
           Custom template import
         </h3>
         <p className="mt-2 text-sm text-slate-600">
-          Upload a JSON template config to change the layout, section order, and colors without creating a new JSX file.
+          Import a JSON template config to update layout, order, and colors.
         </p>
 
         <div className="mt-4 grid gap-4 md:grid-cols-2">
@@ -313,8 +313,7 @@ export default function TemplateGallery({ templateId, onTemplateChange, template
               className="input mt-2 py-2"
             />
             <p className="mt-2 text-xs text-slate-500">
-              Use a PDF or image as a visual reference. Images are stored locally so they survive refresh; PDFs may need re-upload after reload.
-              This does not auto-convert the design into a JSON template, but you can tweak the quick controls and export a starter JSON config.
+              Use a PDF or image as a visual reference. Images persist locally. PDFs may need to be re-uploaded after reload.
             </p>
           </div>
         </div>
@@ -346,9 +345,7 @@ export default function TemplateGallery({ templateId, onTemplateChange, template
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div>
               <p className="text-sm font-semibold text-slate-900">Quick layout controls</p>
-              <p className="mt-1 text-xs text-slate-600">
-                Align header text, add section dividers, and tweak spacing (saved into the custom template config).
-              </p>
+              <p className="mt-1 text-xs text-slate-600">Adjust alignment, dividers, and spacing.</p>
             </div>
             <div className="flex flex-wrap items-center gap-2">
               <button type="button" onClick={openDesigner} className="btn-secondary">

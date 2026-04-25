@@ -12,8 +12,8 @@ export default function ATSScoreMeter({ resume }) {
     <div className="rounded-3xl border border-slate-200 bg-white p-4 shadow-sm">
       <div className="flex items-center justify-between gap-3">
         <div>
-          <p className="text-xs uppercase tracking-[0.28em] text-slate-500">Live ATS meter</p>
-          <p className="mt-1 text-sm font-semibold text-slate-900">Readiness score</p>
+          <p className="text-xs uppercase tracking-[0.28em] text-slate-500">ATS</p>
+          <p className="mt-1 text-sm font-semibold text-slate-900">Score</p>
         </div>
         <span className="rounded-full bg-slate-900 px-3 py-1 text-sm font-semibold text-white">{score}/100</span>
       </div>
@@ -25,9 +25,8 @@ export default function ATSScoreMeter({ resume }) {
       {missing.length ? (
         <p className="mt-3 text-xs text-slate-500">Next: {missing[0]}</p>
       ) : (
-        <p className="mt-3 text-xs text-slate-500">Nice. Your baseline ATS structure looks solid.</p>
+        <p className="mt-3 text-xs text-slate-500">Structure looks solid.</p>
       )}
     </div>
   );
 }
-
