@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import { useState } from "react";
 import { signIn } from "next-auth/react";
@@ -6,6 +6,7 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import SiteHeader from "@/components/SiteHeader";
 import { ensureCsrfToken } from "@/lib/clientAuth";
+import { LuEye, LuEyeClosed } from "react-icons/lu";
 
 export default function LoginPage() {
   const router = useRouter();
@@ -18,6 +19,7 @@ export default function LoginPage() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const [googleLoading, setGoogleLoading] = useState(false);
+  const [showPassword, setShowPassword] = useState(false);
 
   const handleLogin = async (event) => {
     event.preventDefault();
@@ -118,16 +120,29 @@ export default function LoginPage() {
               autoComplete="email"
               required
             />
+            <div className="relative">
             <input
               className="input"
               placeholder="Password"
               value={password}
               onChange={(e) => setPassword(e.target.value)}
-              type="password"
+              type={showPassword ? "text" : "password"}
               autoComplete="current-password"
               required
             />
-
+            <button
+              type="button"
+              onClick={() => setShowPassword(!showPassword)}
+              className="absolute right-4 top-1/2 -translate-y-1/2 text-neutral-400 hover:text-violet-500 transition-colors"
+              aria-label={showPassword ? "Hide password" : "Show password"}
+            >
+              {showPassword ? (
+                <LuEye className="h-5 w-5" /> // Crossed eye for 'Hide'
+              ) : (
+                <LuEyeClosed className="h-5 w-5" />    // Open eye for 'Show'
+              )}
+            </button>
+            </div>
             {nextAuthError ? <p className="text-sm text-red-600">Google sign-in error: {nextAuthError}</p> : null}
             {error ? <p className="text-sm text-red-600">{error}</p> : null}
 

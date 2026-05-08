@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import SiteHeader from "@/components/SiteHeader";
 import { authFetch } from "@/lib/clientAuth";
+import { LuEye, LuEyeClosed } from "react-icons/lu";
 
 export default function SignupPage() {
   const router = useRouter();
@@ -13,6 +14,7 @@ export default function SignupPage() {
   const [password, setPassword] = useState("");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
 
   const handleSignup = async (event) => {
     event.preventDefault();
@@ -61,16 +63,30 @@ export default function SignupPage() {
               autoComplete="email"
               required
             />
+            <div className="relative">
             <input
               className="input"
               placeholder="Password (min 8 chars)"
               value={password}
               onChange={(e) => setPassword(e.target.value)}
-              type="password"
+              type={showPassword ? "text" : "password"} 
               autoComplete="new-password"
               required
               minLength={8}
             />
+             <button
+              type="button"
+              onClick={() => setShowPassword(!showPassword)}
+              className="absolute right-4 top-1/2 -translate-y-1/2 text-neutral-400 hover:text-violet-500 transition-colors"
+              aria-label={showPassword ? "Hide password" : "Show password"}
+            >
+              {showPassword ? (
+                <LuEye className="h-5 w-5" /> // Crossed eye for 'Hide'
+              ) : (
+                <LuEyeClosed className="h-5 w-5" />    // Open eye for 'Show'
+              )}
+            </button>
+            </div>
 
             {error ? <p className="text-sm text-red-600">{error}</p> : null}
 
